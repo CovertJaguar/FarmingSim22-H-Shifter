@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<modDesc descVersion="63">
+    <author>CovertJaguar</author>
+    <version>1.0.0.0</version>
+    <title>
+        <en>F22 H-Shifter</en>
+    </title>
+    <description>
+        <en><![CDATA[
+H-pattern shifter support.
+
+When a forward gear is selected while the gearbox is in reverse, the driving
+direction is set to forward before the gear is engaged. Without this, engaging
+a forward gate in reverse selects reverse gear N and the direction change is
+ignored, so 1st gear appears to go backwards.
+
+Bind the R gate to the vanilla "Change driving direction" action.
+]]></en>
+    </description>
+    <multiplayer supported="false"/>
+    <extraSourceFiles>
+        <sourceFile filename="scripts/F22_H-Shifter.lua"/>
+    </extraSourceFiles>
+</modDesc>

@@ -1,0 +1,48 @@
+# F22 H-Shifter
+
+A small Farming Simulator 22 script mod for H-pattern shifters (Thrustmaster TH8A/TH8S,
+Logitech, etc.). It fixes the case where engaging a **forward gear while the gearbox is in
+reverse** selects *reverse* gear N, leaving the vehicle driving backwards.
+
+## What it does
+
+FS22 applies `SHIFT_GEAR_SELECT_n` to the gear table of the **current direction**. If the
+vehicle is in reverse, selecting "1st" picks reverse gear 1, and a direction change sent by
+the same button arrives too late (or is rejected while the gear is changing).
+
+The mod hooks `VehicleMotor.selectGear` and, before any forward gear is engaged, sets the
+driving direction forward. Only manual gear selection goes through that function, so the
+automatic gearbox and courseplay-style AI shifting are unaffected.
+
+If a vehicle refuses the direction change because the gearbox is busy, the mod falls back to
+setting the direction and gear table directly.
+
+## Requirements
+
+- Farming Simulator 22, patch 1.14 (modDesc descVersion 63)
+- Single player
+
+## Install
+
+Copy the `F22_H-Shifter` folder into your FS22 `mods` directory (or zip it) and enable it in
+the savegame's mod list.
+
+## Binding
+
+The mod adds no input actions of its own. Bind your shifter gates to the base-game actions:
+
+| gate | action |
+| --- | --- |
+| 1st–7th | `SHIFT_GEAR_SELECT_1` … `SHIFT_GEAR_SELECT_7` |
+| R | `CHANGE_DRIVING_DIRECTION` |
+
+Neutral is handled by FS22 itself: releasing a gear select puts the gearbox in neutral.
+
+## Notes
+
+- The mod is intentionally minimal: it only touches gear-selection direction.
+- It is not needed for sequential shifters (`SHIFT_GEAR_UP` / `SHIFT_GEAR_DOWN`).
+
+## License
+
+MIT
