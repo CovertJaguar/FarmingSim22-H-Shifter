@@ -24,8 +24,9 @@ setting the direction and gear table directly.
 
 ## Install
 
-Copy the `F22_H-Shifter` folder into your FS22 `mods` directory (or zip it) and enable it in
-the savegame's mod list.
+Copy the `F22_HShifter` folder into your FS22 `mods` directory (or zip it) and enable it in
+the savegame's mod list. The folder name must not contain a hyphen (FS22 rejects it), which
+is why it differs from the display name.
 
 ## Binding
 
