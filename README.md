@@ -38,6 +38,7 @@ The mod adds no input actions of its own. Bind your shifter gates to the base-ga
 | R | `F22HS_REVERSE` (added by this mod) |
 
 Neutral is handled by FS22 itself: releasing a gear select puts the gearbox in neutral.
+Releasing the R gate does the same through this mod (press = reverse, release = neutral).
 
 `F22HS_REVERSE` exists because FS22 removes the vanilla `CHANGE_DRIVING_DIRECTION`
 binding from wheel devices on load; the mod registers its own action instead and calls

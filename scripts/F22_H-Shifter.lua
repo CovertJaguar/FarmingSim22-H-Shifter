@@ -49,8 +49,15 @@ end
 
 function F22_HShifter.actionEventReverse(vehicle, actionName, inputValue, callbackState, isAnalog)
     local spec = vehicle.spec_motorized
-    if spec ~= nil and spec.motor ~= nil then
+    if spec == nil or spec.motor == nil then
+        return
+    end
+
+    if inputValue > 0 then
         spec.motor:changeDirection(-1)
+    else
+        -- releasing the R gate puts the gearbox in neutral
+        spec.motor:setGear(0, false)
     end
 end
 
@@ -63,7 +70,7 @@ function Motorized:onRegisterActionEvents(isActiveForInput, isActiveForInputIgno
         local spec = self.spec_motorized
         if spec ~= nil and spec.actionEvents ~= nil then
             local _, actionEventId = self:addActionEvent(spec.actionEvents, InputAction.F22HS_REVERSE, self,
-                F22_HShifter.actionEventReverse, false, true, false, true, nil)
+                F22_HShifter.actionEventReverse, true, true, false, true, nil)
             if actionEventId ~= nil then
                 g_inputBinding:setActionEventTextVisibility(actionEventId, false)
             end
