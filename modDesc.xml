@@ -18,6 +18,9 @@ Bind the R gate to the vanilla "Change driving direction" action.
 ]]></en>
     </description>
     <multiplayer supported="false"/>
+    <actions>
+        <action name="F22HS_REVERSE" category="VEHICLE" axisType="HALF" ignoreComboMask="false"/>
+    </actions>
     <extraSourceFiles>
         <sourceFile filename="scripts/F22_H-Shifter.lua"/>
     </extraSourceFiles>

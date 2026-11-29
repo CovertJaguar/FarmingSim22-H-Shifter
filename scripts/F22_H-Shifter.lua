@@ -44,4 +44,31 @@ function VehicleMotor:selectGear(gearIndex, activation)
     return originalSelectGear(self, gearIndex, activation)
 end
 
+-- Reverse action: FS22 keeps dropping CHANGE_DRIVING_DIRECTION from wheel
+-- devices, so the mod provides its own action (F22HS_REVERSE) for the R gate.
+
+function F22_HShifter.actionEventReverse(vehicle, actionName, inputValue, callbackState, isAnalog)
+    local spec = vehicle.spec_motorized
+    if spec ~= nil and spec.motor ~= nil then
+        spec.motor:changeDirection(-1)
+    end
+end
+
+local originalOnRegisterActionEvents = Motorized.onRegisterActionEvents
+
+function Motorized:onRegisterActionEvents(isActiveForInput, isActiveForInputIgnoreSelection)
+    originalOnRegisterActionEvents(self, isActiveForInput, isActiveForInputIgnoreSelection)
+
+    if self.isClient and isActiveForInputIgnoreSelection then
+        local spec = self.spec_motorized
+        if spec ~= nil and spec.actionEvents ~= nil then
+            local _, actionEventId = self:addActionEvent(spec.actionEvents, InputAction.F22HS_REVERSE, self,
+                F22_HShifter.actionEventReverse, false, true, false, true, nil)
+            if actionEventId ~= nil then
+                g_inputBinding:setActionEventTextVisibility(actionEventId, false)
+            end
+        end
+    end
+end
+
 print("F22 H-Shifter loaded")
