@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="63">
     <author>CovertJaguar</author>
-    <version>1.0.1.0</version>
+    <version>1.0.2.0</version>
     <title>
         <en>F22 H-Shifter</en>
     </title>
@@ -20,6 +20,13 @@ Bind the R gate to the vanilla "Change driving direction" action.
     <multiplayer supported="false"/>
     <actions>
         <action name="F22HS_REVERSE" category="VEHICLE" axisType="HALF" ignoreComboMask="false"/>
+        <action name="F22HS_GEAR_1" category="VEHICLE" axisType="HALF" ignoreComboMask="false"/>
+        <action name="F22HS_GEAR_2" category="VEHICLE" axisType="HALF" ignoreComboMask="false"/>
+        <action name="F22HS_GEAR_3" category="VEHICLE" axisType="HALF" ignoreComboMask="false"/>
+        <action name="F22HS_GEAR_4" category="VEHICLE" axisType="HALF" ignoreComboMask="false"/>
+        <action name="F22HS_GEAR_5" category="VEHICLE" axisType="HALF" ignoreComboMask="false"/>
+        <action name="F22HS_GEAR_6" category="VEHICLE" axisType="HALF" ignoreComboMask="false"/>
+        <action name="F22HS_GEAR_7" category="VEHICLE" axisType="HALF" ignoreComboMask="false"/>
     </actions>
     <extraSourceFiles>
         <sourceFile filename="scripts/F22_H-Shifter.lua"/>

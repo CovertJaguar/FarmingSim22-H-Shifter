@@ -61,6 +61,33 @@ function F22_HShifter.actionEventReverse(vehicle, actionName, inputValue, callba
     end
 end
 
+-- Gear gates are handled by the mod as well, so they work on vehicles without
+-- a manual gearbox (hydrostat/CVT): FS22 only registers the vanilla
+-- SHIFT_GEAR_SELECT_* actions on vehicles that actually have gears.
+function F22_HShifter.actionEventGear(vehicle, actionName, inputValue, callbackState, isAnalog)
+    local spec = vehicle.spec_motorized
+    if spec == nil or spec.motor == nil then
+        return
+    end
+
+    local motor = spec.motor
+
+    if inputValue > 0 then
+        if motor.currentDirection == nil or motor.currentDirection < 0 then
+            motor:changeDirection(1)
+        end
+        if motor.currentGears ~= nil then
+            motor:selectGear(callbackState, true)
+        end
+    else
+        if motor.currentGears ~= nil then
+            motor:selectGear(0, false)
+        else
+            motor:setGear(0, false)
+        end
+    end
+end
+
 local originalOnRegisterActionEvents = Motorized.onRegisterActionEvents
 
 function Motorized:onRegisterActionEvents(isActiveForInput, isActiveForInputIgnoreSelection)
@@ -69,10 +96,21 @@ function Motorized:onRegisterActionEvents(isActiveForInput, isActiveForInputIgno
     if self.isClient and isActiveForInputIgnoreSelection then
         local spec = self.spec_motorized
         if spec ~= nil and spec.actionEvents ~= nil then
-            local _, actionEventId = self:addActionEvent(spec.actionEvents, InputAction.F22HS_REVERSE, self,
+            local _, reverseId = self:addActionEvent(spec.actionEvents, InputAction.F22HS_REVERSE, self,
                 F22_HShifter.actionEventReverse, true, true, false, true, nil)
-            if actionEventId ~= nil then
-                g_inputBinding:setActionEventTextVisibility(actionEventId, false)
+            if reverseId ~= nil then
+                g_inputBinding:setActionEventTextVisibility(reverseId, false)
+            end
+
+            for i = 1, 7 do
+                local gearAction = InputAction["F22HS_GEAR_" .. i]
+                if gearAction ~= nil then
+                    local _, gearId = self:addActionEvent(spec.actionEvents, gearAction, self,
+                        F22_HShifter.actionEventGear, true, true, false, true, i)
+                    if gearId ~= nil then
+                        g_inputBinding:setActionEventTextVisibility(gearId, false)
+                    end
+                end
             end
         end
     end

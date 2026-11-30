@@ -34,8 +34,13 @@ The mod adds no input actions of its own. Bind your shifter gates to the base-ga
 
 | gate | action |
 | --- | --- |
-| 1st–7th | `SHIFT_GEAR_SELECT_1` … `SHIFT_GEAR_SELECT_7` |
+| 1st–7th | `F22HS_GEAR_1` … `F22HS_GEAR_7` (added by this mod) |
 | R | `F22HS_REVERSE` (added by this mod) |
+
+The mod provides its own gear actions because FS22 only registers the vanilla
+`SHIFT_GEAR_SELECT_*` actions on vehicles that have a manual gearbox. On hydrostat/CVT
+machines those actions do not exist, so the forward gates would do nothing; the mod's
+actions force the direction forward and select the gear when the vehicle has one.
 
 Neutral is handled by FS22 itself: releasing a gear select puts the gearbox in neutral.
 Releasing the R gate does the same through this mod (press = reverse, release = neutral).
