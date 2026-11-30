@@ -42,7 +42,12 @@ The mod provides its own gear actions because FS22 only registers the vanilla
 machines those actions do not exist, so the forward gates would do nothing; the mod's
 actions force the direction forward and select the gear when the vehicle has one.
 
-Neutral is handled by FS22 itself: releasing a gear select puts the gearbox in neutral.
+Neutral is handled by FS22 itself on geared vehicles: releasing a gear select puts the
+gearbox in neutral. Machine without a gearbox (hydrostat/CVT) have no neutral gear, so
+this mod parks their driving direction at `0` on release. Pressing a forward gate then
+re-engages direction `1` before doing anything else — without that step the vehicle would
+stay at direction `0` and no gear press could move it.
+
 Releasing the R gate does the same through this mod (press = reverse, release = neutral).
 
 `F22HS_REVERSE` exists because FS22 removes the vanilla `CHANGE_DRIVING_DIRECTION`

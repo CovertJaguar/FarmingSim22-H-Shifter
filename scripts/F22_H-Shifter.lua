@@ -17,20 +17,22 @@ local function forceForward(motor)
     if motor == nil or motor.currentDirection == nil then
         return
     end
-    if motor.currentDirection >= 0 then
+    if motor.currentDirection == 1 then
         return
     end
 
+    -- Covers both reverse (-1) and neutral (0): releasing a gate on a gearless
+    -- machine parks the direction at 0, so a forward gear must re-engage it.
     motor:changeDirection(1)
 
     -- Fallback for vehicles that reject a direction change while the gearbox
     -- is still busy: set the direction and swap the gear table directly.
-    if motor.currentDirection < 0 then
+    if motor.currentDirection ~= 1 then
         motor.currentDirection = 1
         if motor.forwardGears ~= nil then
             motor.currentGears = motor.forwardGears
         end
-        SpecializationUtil.raiseEvent(motor.vehicle, "onGearDirectionChanged", motor.currentDirection)
+        pcall(SpecializationUtil.raiseEvent, motor.vehicle, "onGearDirectionChanged", motor.currentDirection)
     end
 end
 
@@ -86,9 +88,7 @@ function F22_HShifter.actionEventGear(vehicle, actionName, inputValue, callbackS
 
     if inputValue > 0 then
         print(string.format("F22 H-Shifter: gear %s pressed, dir=%s gears=%s gear=%s target=%s", tostring(callbackState), tostring(motor.currentDirection), tostring(motor.currentGears ~= nil), tostring(motor.gear), tostring(motor.targetGear)))
-        if motor.currentDirection == nil or motor.currentDirection < 0 then
-            motor:changeDirection(1)
-        end
+        forceForward(motor)
         if motor.currentGears ~= nil then
             motor:selectGear(callbackState, true)
         end
