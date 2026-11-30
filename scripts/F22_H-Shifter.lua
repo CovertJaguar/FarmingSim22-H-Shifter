@@ -57,7 +57,15 @@ function F22_HShifter.actionEventReverse(vehicle, actionName, inputValue, callba
         spec.motor:changeDirection(-1)
     else
         -- releasing the R gate puts the gearbox in neutral
-        spec.motor:setGear(0, false)
+        spec.motor:selectGear(0, false)
+        if spec.motor.targetGear ~= 0 or spec.motor.gear ~= 0 then
+            spec.motor.targetGear = 0
+            spec.motor.gear = 0
+            spec.motor.minGearRatio = 0
+            spec.motor.maxGearRatio = 0
+            SpecializationUtil.raiseEvent(spec.motor.vehicle, "onGearChanged", 0, 0, 0)
+        end
+        print(string.format("F22 H-Shifter: reverse released, gear=%s target=%s", tostring(spec.motor.gear), tostring(spec.motor.targetGear)))
     end
 end
 
@@ -80,11 +88,16 @@ function F22_HShifter.actionEventGear(vehicle, actionName, inputValue, callbackS
             motor:selectGear(callbackState, true)
         end
     else
-        if motor.currentGears ~= nil then
-            motor:selectGear(0, false)
-        else
-            motor:setGear(0, false)
+        -- releasing the gate must leave the gearbox in neutral
+        motor:selectGear(0, false)
+        if motor.targetGear ~= 0 or motor.gear ~= 0 then
+            motor.targetGear = 0
+            motor.gear = 0
+            motor.minGearRatio = 0
+            motor.maxGearRatio = 0
+            SpecializationUtil.raiseEvent(motor.vehicle, "onGearChanged", 0, 0, 0)
         end
+        print(string.format("F22 H-Shifter: gear %s released, gear=%s target=%s", tostring(callbackState), tostring(motor.gear), tostring(motor.targetGear)))
     end
 end
 
