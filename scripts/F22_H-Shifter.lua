@@ -81,12 +81,14 @@ function F22_HShifter.actionEventGear(vehicle, actionName, inputValue, callbackS
     local motor = spec.motor
 
     if inputValue > 0 then
+        print(string.format("F22 H-Shifter: gear %s pressed, dir=%s gears=%s gear=%s target=%s", tostring(callbackState), tostring(motor.currentDirection), tostring(motor.currentGears ~= nil), tostring(motor.gear), tostring(motor.targetGear)))
         if motor.currentDirection == nil or motor.currentDirection < 0 then
             motor:changeDirection(1)
         end
         if motor.currentGears ~= nil then
             motor:selectGear(callbackState, true)
         end
+        print(string.format("F22 H-Shifter: gear %s press done, dir=%s gear=%s target=%s", tostring(callbackState), tostring(motor.currentDirection), tostring(motor.gear), tostring(motor.targetGear)))
     else
         -- releasing the gate must leave the gearbox in neutral
         motor:selectGear(0, false)
