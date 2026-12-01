@@ -63,6 +63,10 @@ When you take control of a **stopped** vehicle it is reset to forward if it was 
 in reverse. Otherwise the R gate's first press would toggle forward, and reverse would seem
 to require selecting a forward gear first.
 
+Gates still held are tracked. A release only selects neutral when **no** gear gate is held,
+so a quick 1→2 shift is not cancelled when the outgoing gate's release arrives after the
+incoming gate's press.
+
 `F22HS_REVERSE` exists because FS22 removes the vanilla `CHANGE_DRIVING_DIRECTION`
 binding from wheel devices on load; the mod registers its own action instead.
 

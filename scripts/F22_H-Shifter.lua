@@ -89,17 +89,21 @@ function F22_HShifter.actionEventReverse(vehicle, actionName, inputValue, callba
             spec.motor:changeDirection(-1)
         end
     else
-        if spec.motor.forwardGears == nil and spec.motor.backwardGears == nil then
-            spec.motor.currentDirection = 0
-        else
-            -- releasing the R gate puts the gearbox in neutral
-            spec.motor:selectGear(0, false)
-            if spec.motor.targetGear ~= 0 or spec.motor.gear ~= 0 then
-                spec.motor.targetGear = 0
-                spec.motor.gear = 0
-                spec.motor.minGearRatio = 0
-                spec.motor.maxGearRatio = 0
-                SpecializationUtil.raiseEvent(spec.motor.vehicle, "onGearChanged", 0, 0, 0)
+        local gearsStillHeld = spec.motor.F22ActiveGears ~= nil and next(spec.motor.F22ActiveGears) ~= nil
+
+        if not gearsStillHeld then
+            if spec.motor.forwardGears == nil and spec.motor.backwardGears == nil then
+                spec.motor.currentDirection = 0
+            else
+                -- releasing the R gate puts the gearbox in neutral
+                spec.motor:selectGear(0, false)
+                if spec.motor.targetGear ~= 0 or spec.motor.gear ~= 0 then
+                    spec.motor.targetGear = 0
+                    spec.motor.gear = 0
+                    spec.motor.minGearRatio = 0
+                    spec.motor.maxGearRatio = 0
+                    SpecializationUtil.raiseEvent(spec.motor.vehicle, "onGearChanged", 0, 0, 0)
+                end
             end
         end
         print(string.format("F22 H-Shifter: reverse released, dir=%s gear=%s target=%s", tostring(spec.motor.currentDirection), tostring(spec.motor.gear), tostring(spec.motor.targetGear)))
@@ -120,6 +124,9 @@ function F22_HShifter.actionEventGear(vehicle, actionName, inputValue, callbackS
     if inputValue > 0 then
         print(string.format("F22 H-Shifter: gear %s pressed, dir=%s group=%s gears=%s gear=%s target=%s", tostring(callbackState), tostring(motor.currentDirection), tostring(motor.activeGearGroupIndex), tostring(motor.currentGears ~= nil), tostring(motor.gear), tostring(motor.targetGear)))
 
+        motor.F22ActiveGears = motor.F22ActiveGears or {}
+        motor.F22ActiveGears[callbackState] = true
+
         local gearless = motor.forwardGears == nil and motor.backwardGears == nil
         local reverse = not gearless and isReverse(motor)
 
@@ -139,18 +146,28 @@ function F22_HShifter.actionEventGear(vehicle, actionName, inputValue, callbackS
         end
         print(string.format("F22 H-Shifter: gear %s press done, dir=%s group=%s gear=%s target=%s", tostring(callbackState), tostring(motor.currentDirection), tostring(motor.activeGearGroupIndex), tostring(motor.gear), tostring(motor.targetGear)))
     else
-        if motor.forwardGears == nil and motor.backwardGears == nil then
-            -- gearless (hydrostat/CVT) machine: neutral is direction 0
-            motor.currentDirection = 0
-        else
-            -- releasing the gate must leave the gearbox in neutral
-            motor:selectGear(0, false)
-            if motor.targetGear ~= 0 or motor.gear ~= 0 then
-                motor.targetGear = 0
-                motor.gear = 0
-                motor.minGearRatio = 0
-                motor.maxGearRatio = 0
-                SpecializationUtil.raiseEvent(motor.vehicle, "onGearChanged", 0, 0, 0)
+        -- A quick gate change can deliver the new press before the old release.
+        -- Only go neutral when no gate is still held, otherwise the old release
+        -- cancels the gear that was just selected.
+        if motor.F22ActiveGears ~= nil then
+            motor.F22ActiveGears[callbackState] = nil
+        end
+        local gearsStillHeld = motor.F22ActiveGears ~= nil and next(motor.F22ActiveGears) ~= nil
+
+        if not gearsStillHeld then
+            if motor.forwardGears == nil and motor.backwardGears == nil then
+                -- gearless (hydrostat/CVT) machine: neutral is direction 0
+                motor.currentDirection = 0
+            else
+                -- releasing the gate must leave the gearbox in neutral
+                motor:selectGear(0, false)
+                if motor.targetGear ~= 0 or motor.gear ~= 0 then
+                    motor.targetGear = 0
+                    motor.gear = 0
+                    motor.minGearRatio = 0
+                    motor.maxGearRatio = 0
+                    SpecializationUtil.raiseEvent(motor.vehicle, "onGearChanged", 0, 0, 0)
+                end
             end
         end
         print(string.format("F22 H-Shifter: gear %s released, dir=%s gear=%s target=%s", tostring(callbackState), tostring(motor.currentDirection), tostring(motor.gear), tostring(motor.targetGear)))

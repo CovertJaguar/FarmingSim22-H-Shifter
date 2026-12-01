@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="63">
     <author>CovertJaguar</author>
-    <version>1.0.6.1</version>
+    <version>1.0.6.2</version>
     <title>
         <en>F22 H-Shifter</en>
     </title>
@@ -21,6 +21,10 @@ again to return forward. Releasing any gate puts the gearbox in neutral.
 A stopped vehicle always starts in forward when you take control of it, even if
 it was parked in reverse. Without that, the R gate's first press would toggle
 the wrong way and reverse would seem to need a forward gear first.
+
+Held gates are tracked: a release only selects neutral when no gear gate is
+still held, so a quick 1->2 shift is not cancelled when the old gate's release
+arrives after the new gate's press.
 ]]></en>
     </description>
     <multiplayer supported="false"/>
