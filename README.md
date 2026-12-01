@@ -54,14 +54,21 @@ this mod parks their driving direction at `0` on release. Pressing a forward gat
 re-engages direction `1` before doing anything else — without that step the vehicle would
 stay at direction `0` and no gear press could move it.
 
-The R gate **toggles direction**: pressed while going forward (or from neutral) it selects
-reverse; pressed again while reversing it returns to forward. Releasing it puts the gearbox
-in neutral. The second press is the way out of a reverse range, because in reverse the gear
-gates select reverse gears instead of returning forward.
+The R gate behaves according to the gearbox, because FS22 has three distinct kinds:
+
+| gearbox | R gate | gear gates |
+| --- | --- | --- |
+| CVT / hydrostat (no gear table) | selects reverse | select forward drive |
+| forward gears + separate reverse gear (`directionChange useGear`) | engages the reverse gear and keeps it after release | always forward gears, also while reversing |
+| ranges, with a reverse range (negative gear group) | toggles the reverse range on/off | select a gear inside the active range |
+
+So on a pickup or truck, tapping R reverses and then moving the lever into 1st drives
+forwards again — R is never a "back to forward" button there. A tractor with ranges but a
+separate reverse gear works the same way; only a genuine reverse *range* (Valmet 880-980
+"R") needs R pressed again to leave it.
 
 When you take control of a **stopped** vehicle it is reset to forward if it was left parked
-in reverse. Otherwise the R gate's first press would toggle forward, and reverse would seem
-to require selecting a forward gear first.
+in reverse, so the first R press always means reverse.
 
 Gates still held are tracked. A release only selects neutral when **no** gear gate is held,
 so a quick 1→2 shift is not cancelled when the outgoing gate's release arrives after the

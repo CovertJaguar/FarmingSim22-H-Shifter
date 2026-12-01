@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="63">
     <author>CovertJaguar</author>
-    <version>1.0.6.5</version>
+    <version>1.0.6.6</version>
     <title>
         <en>F22 H-Shifter</en>
     </title>
@@ -10,13 +10,20 @@
 H-pattern shifter support.
 
 Forward gates engage the driving direction forward, so 1st does not become
-reverse gear 1 after backing up. Reverse ranges are supported: when the gearbox
-is in reverse (backward gears, or a negative "R" gear group such as the
-Valmet 880-980), gates 1-7 select gears inside that reverse range instead of
-forcing forward.
+reverse gear 1 after backing up.
 
-The R gate toggles direction: press from forward/neutral to go reverse, press
-again to return forward. Releasing any gate puts the gearbox in neutral.
+The gearboxes are handled according to their type:
+
+- CVT / hydrostat: R selects reverse, a gear gate selects forward drive.
+- Gearbox with a separate reverse gear: R engages the reverse gear and keeps it,
+  also after releasing R. A gear gate always selects a forward gear, so going
+  from reverse back to 1st needs no extra R press.
+- Ranges: when a gear group with a negative ratio (the Valmet 880-980 "R" range)
+  is active, gates 1-7 select gears inside that reverse range and R toggles
+  between the reverse range and the last forward range.
+
+Releasing a gear gate puts the gearbox in neutral. A reversed range keeps the
+vehicle neutral until a gear gate is moved into.
 
 A stopped vehicle always starts in forward when you take control of it, even if
 it was parked in reverse. Without that, the R gate's first press would toggle

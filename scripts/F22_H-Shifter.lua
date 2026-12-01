@@ -81,6 +81,31 @@ end
 -- Reverse action: FS22 keeps dropping CHANGE_DRIVING_DIRECTION from wheel
 -- devices, so the mod provides its own action (F22HS_REVERSE) for the R gate.
 
+-- FS22 has a few kinds of transmissions and they need different handling:
+--
+--   * CVT / hydrostat: no gear table. Direction *is* the drive mode; the gear
+--     gates select forward drive and R selects reverse.
+--   * Gearbox: forward gears plus a separate reverse gear (`directionChange
+--     useGear`), with or without ranges. R engages the reverse gear, so the
+--     gear gates are always forward gears.
+--   * Ranges: gear groups where one range is reverse (the Valmet "R" range).
+--     R enters and leaves the range, the gear gates select a gear inside it.
+local function isGearless(motor)
+    return motor.forwardGears == nil and motor.backwardGears == nil
+end
+
+-- Has a dedicated reverse gear that the direction change engages.
+local function hasReverseGear(motor)
+    return not isGearless(motor) and motor.directionChangeUseGear == true
+end
+
+-- A reverse *range* means the gear gates select reverse gears while it is
+-- active: a reverse gear group, or a gearbox where the direction only flips the
+-- sign of the same gear ratios (no dedicated reverse gear).
+local function isInReverseRange(motor)
+    return not isGearless(motor) and not hasReverseGear(motor) and isReverse(motor)
+end
+
 function F22_HShifter.actionEventReverse(vehicle, actionName, inputValue, callbackState, isAnalog)
     local spec = vehicle.spec_motorized
     if spec == nil or spec.motor == nil or not isDrivenByPlayer(vehicle) then
@@ -88,9 +113,14 @@ function F22_HShifter.actionEventReverse(vehicle, actionName, inputValue, callba
     end
 
     if inputValue > 0 then
-        -- Toggle: from reverse the R gate returns to forward. Without this there is
-        -- no way out of a reverse range once the H gates select reverse gears.
-        if spec.motor.currentDirection ~= nil and spec.motor.currentDirection < 0 then
+        if hasReverseGear(spec.motor) then
+            -- Gearbox: R is the reverse gear, never a way back to forward.
+            -- Selecting a forward gear is done with a gear gate.
+            if spec.motor.currentDirection == nil or spec.motor.currentDirection >= 0 then
+                spec.motor:changeDirection(-1)
+            end
+        elseif spec.motor.currentDirection ~= nil and spec.motor.currentDirection < 0 then
+            -- CVT or reverse range: R toggles back to forward/drive.
             spec.motor:changeDirection(1)
         else
             spec.motor:changeDirection(-1)
@@ -99,10 +129,17 @@ function F22_HShifter.actionEventReverse(vehicle, actionName, inputValue, callba
         local gearsStillHeld = spec.motor.F22ActiveGears ~= nil and next(spec.motor.F22ActiveGears) ~= nil
 
         if not gearsStillHeld then
-            if spec.motor.forwardGears == nil and spec.motor.backwardGears == nil then
+            if isGearless(spec.motor) then
+                -- CVT: neutral is direction 0
                 spec.motor.currentDirection = 0
+            elseif hasReverseGear(spec.motor) then
+                -- The direction change engages the reverse gear (with a change
+                -- delay). Cancelling it here is what used to make the vehicle
+                -- refuse to reverse after tapping R, so leave it engaged.
             else
-                -- releasing the R gate puts the gearbox in neutral
+                -- Releasing the R gate must leave a range gearbox in neutral.
+                -- Inside a reverse range the previous gear index would
+                -- otherwise be applied in the R range, selecting the wrong gear.
                 spec.motor:selectGear(0, false)
                 if spec.motor.targetGear ~= 0 or spec.motor.gear ~= 0 then
                     spec.motor.targetGear = 0
@@ -134,12 +171,13 @@ function F22_HShifter.actionEventGear(vehicle, actionName, inputValue, callbackS
         motor.F22ActiveGears = motor.F22ActiveGears or {}
         motor.F22ActiveGears[callbackState] = true
 
-        local gearless = motor.forwardGears == nil and motor.backwardGears == nil
-        local reverse = not gearless and isReverse(motor)
+        -- While a reverse range is active (a reverse group, or a gearbox whose
+        -- direction only flips the gear ratios) the gates select gears inside
+        -- that range, so forcing forward would reject them. With a dedicated
+        -- reverse gear, every gate is a forward gear: shifting out of reverse
+        -- into 1st must not need an extra R press first.
+        local reverse = isInReverseRange(motor)
 
-        -- In a reverse range (backwardGears or a negative gear group) the gates
-        -- select gears 1..7 inside that range; forcing forward would reject them
-        -- and drop the transmission to neutral.
         if not reverse then
             forceForward(motor)
         end
@@ -162,11 +200,11 @@ function F22_HShifter.actionEventGear(vehicle, actionName, inputValue, callbackS
         local gearsStillHeld = motor.F22ActiveGears ~= nil and next(motor.F22ActiveGears) ~= nil
 
         if not gearsStillHeld then
-            if motor.forwardGears == nil and motor.backwardGears == nil then
+            if isGearless(motor) then
                 -- gearless (hydrostat/CVT) machine: neutral is direction 0
                 motor.currentDirection = 0
             else
-                -- releasing the gate must leave the gearbox in neutral
+                -- Releasing a gear gate must leave the gearbox in neutral.
                 motor:selectGear(0, false)
                 if motor.targetGear ~= 0 or motor.gear ~= 0 then
                     motor.targetGear = 0
