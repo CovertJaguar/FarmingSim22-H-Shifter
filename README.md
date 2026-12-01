@@ -72,6 +72,11 @@ if a front loader or another selectable object is selected (where the game stops
 the tractor as "active for input ignoring selection"). That keeps the H-shifter working
 while you are operating the loader arm.
 
+In **manual-with-clutch** mode the mod re-registers the clutch axis in that same state.
+The base game skips it when a tool is selected, which left the clutch at 0 and made every
+gear change fail (`getIsGearChangeAllowed` requires the clutch value above 0.5). The clutch
+is **not** automated: you still have to press it to shift.
+
 `F22HS_REVERSE` exists because FS22 removes the vanilla `CHANGE_DRIVING_DIRECTION`
 binding from wheel devices on load; the mod registers its own action instead.
 

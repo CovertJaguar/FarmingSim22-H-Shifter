@@ -202,6 +202,21 @@ function Motorized:onRegisterActionEvents(isActiveForInput, isActiveForInputIgno
         end
 
         if spec ~= nil and spec.actionEvents ~= nil then
+            -- The base game only adds the clutch axis while the vehicle is active
+            -- for input ignoring selection. With a tool selected, the clutch pedal
+            -- stops working and FS22 then refuses every gear change in
+            -- manual-with-clutch mode. Put the clutch back for the controlled
+            -- vehicle so the driver still has to use it, as intended.
+            if not isActiveForInputIgnoreSelection and isControlledVehicle and spec.motor ~= nil
+                and spec.motor.gearShiftMode == VehicleMotor.SHIFT_MODE_MANUAL_CLUTCH
+                and spec.motor.gearType ~= VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT then
+                local _, clutchId = self:addActionEvent(spec.actionEvents, InputAction.AXIS_CLUTCH_VEHICLE, self,
+                    Motorized.actionEventClutch, false, false, true, true, nil)
+                if clutchId ~= nil then
+                    g_inputBinding:setActionEventTextVisibility(clutchId, false)
+                end
+            end
+
             local _, reverseId = self:addActionEvent(spec.actionEvents, InputAction.F22HS_REVERSE, self,
                 F22_HShifter.actionEventReverse, true, true, false, true, nil)
             if reverseId ~= nil then
