@@ -43,6 +43,13 @@ local function forceForward(motor)
     end
 end
 
+-- True for the vehicle the player is sitting in. Implements are "active for
+-- input" as well while they are attached (and some of them have their own
+-- motor), but the player is not inside them, so they must never own the gates.
+local function isDrivenByPlayer(vehicle)
+    return vehicle.getIsEntered ~= nil and vehicle:getIsEntered()
+end
+
 local originalSelectGear = VehicleMotor.selectGear
 
 function VehicleMotor:selectGear(gearIndex, activation)
@@ -76,7 +83,7 @@ end
 
 function F22_HShifter.actionEventReverse(vehicle, actionName, inputValue, callbackState, isAnalog)
     local spec = vehicle.spec_motorized
-    if spec == nil or spec.motor == nil then
+    if spec == nil or spec.motor == nil or not isDrivenByPlayer(vehicle) then
         return
     end
 
@@ -115,7 +122,7 @@ end
 -- SHIFT_GEAR_SELECT_* actions on vehicles that actually have gears.
 function F22_HShifter.actionEventGear(vehicle, actionName, inputValue, callbackState, isAnalog)
     local spec = vehicle.spec_motorized
-    if spec == nil or spec.motor == nil then
+    if spec == nil or spec.motor == nil or not isDrivenByPlayer(vehicle) then
         return
     end
 
@@ -179,13 +186,12 @@ local originalOnRegisterActionEvents = Motorized.onRegisterActionEvents
 function Motorized:onRegisterActionEvents(isActiveForInput, isActiveForInputIgnoreSelection)
     originalOnRegisterActionEvents(self, isActiveForInput, isActiveForInputIgnoreSelection)
 
-    -- While a front loader (or another selectable object) is selected, the tractor
-    -- is still the controlled vehicle even though it is no longer "active for
-    -- input ignoring selection". Register the gates anyway so shifting keeps
-    -- working in that mode.
-    local isControlledVehicle = g_currentMission ~= nil and g_currentMission.controlledVehicle == self
-
-    if self.isClient and (isActiveForInputIgnoreSelection or isControlledVehicle) then
+    -- Only the vehicle the player is in handles the gates. Attached implements
+    -- are active for input too, and FS22 gives the *selected* object priority
+    -- over the tractor, so selecting an implement with its own motor (the
+    -- Vermeer BC1000XL chipper, for example) made it swallow every gate press
+    -- and the tractor stopped shifting.
+    if self.isClient and isActiveForInputIgnoreSelection and isDrivenByPlayer(self) then
         local spec = self.spec_motorized
 
         -- A vehicle left parked in reverse keeps that direction in memory. When the
@@ -202,21 +208,6 @@ function Motorized:onRegisterActionEvents(isActiveForInput, isActiveForInputIgno
         end
 
         if spec ~= nil and spec.actionEvents ~= nil then
-            -- The base game only adds the clutch axis while the vehicle is active
-            -- for input ignoring selection. With a tool selected, the clutch pedal
-            -- stops working and FS22 then refuses every gear change in
-            -- manual-with-clutch mode. Put the clutch back for the controlled
-            -- vehicle so the driver still has to use it, as intended.
-            if not isActiveForInputIgnoreSelection and isControlledVehicle and spec.motor ~= nil
-                and spec.motor.gearShiftMode == VehicleMotor.SHIFT_MODE_MANUAL_CLUTCH
-                and spec.motor.gearType ~= VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT then
-                local _, clutchId = self:addActionEvent(spec.actionEvents, InputAction.AXIS_CLUTCH_VEHICLE, self,
-                    Motorized.actionEventClutch, false, false, true, true, nil)
-                if clutchId ~= nil then
-                    g_inputBinding:setActionEventTextVisibility(clutchId, false)
-                end
-            end
-
             local _, reverseId = self:addActionEvent(spec.actionEvents, InputAction.F22HS_REVERSE, self,
                 F22_HShifter.actionEventReverse, true, true, false, true, nil)
             if reverseId ~= nil then

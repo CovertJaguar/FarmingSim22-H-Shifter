@@ -67,15 +67,12 @@ Gates still held are tracked. A release only selects neutral when **no** gear ga
 so a quick 1→2 shift is not cancelled when the outgoing gate's release arrives after the
 incoming gate's press.
 
-The gate actions are also registered while the tractor is the **controlled vehicle**, even
-if a front loader or another selectable object is selected (where the game stops treating
-the tractor as "active for input ignoring selection"). That keeps the H-shifter working
-while you are operating the loader arm.
-
-In **manual-with-clutch** mode the mod re-registers the clutch axis in that same state.
-The base game skips it when a tool is selected, which left the clutch at 0 and made every
-gear change fail (`getIsGearChangeAllowed` requires the clutch value above 0.5). The clutch
-is **not** automated: you still have to press it to shift.
+The gate actions are registered only on the vehicle you are **sitting in**, so they keep
+working while a front loader or another attached tool is the selected object. Most
+importantly, an attached implement with its own motor (a self-powered chipper, for example)
+can no longer take the gate buttons over: FS22 registers the *selected* object's actions
+with priority over the tractor, and an implement's gearless motor used to swallow every
+gate press.
 
 `F22HS_REVERSE` exists because FS22 removes the vanilla `CHANGE_DRIVING_DIRECTION`
 binding from wheel devices on load; the mod registers its own action instead.

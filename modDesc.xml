@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="63">
     <author>CovertJaguar</author>
-    <version>1.0.6.4</version>
+    <version>1.0.6.5</version>
     <title>
         <en>F22 H-Shifter</en>
     </title>
@@ -26,11 +26,9 @@ Held gates are tracked: a release only selects neutral when no gear gate is
 still held, so a quick 1->2 shift is not cancelled when the old gate's release
 arrives after the new gate's press.
 
-The gates stay registered while the tractor is the controlled vehicle even when
-a front loader or another selectable object is selected, so shifting keeps
-working while using the loader arm. In manual-with-clutch mode the clutch axis
-is kept registered in that state too, so the pedal still controls the clutch
-and shifting still requires it.
+The gates stay registered while you are sitting in the tractor, so shifting keeps
+working while using the loader arm. Implements that are attached to it (a
+self-powered chipper, for example) no longer take the gate buttons over.
 ]]></en>
     </description>
     <multiplayer supported="false"/>
