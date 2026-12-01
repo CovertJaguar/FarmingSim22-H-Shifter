@@ -67,6 +67,11 @@ Gates still held are tracked. A release only selects neutral when **no** gear ga
 so a quick 1→2 shift is not cancelled when the outgoing gate's release arrives after the
 incoming gate's press.
 
+The gate actions are also registered while the tractor is the **controlled vehicle**, even
+if a front loader or another selectable object is selected (where the game stops treating
+the tractor as "active for input ignoring selection"). That keeps the H-shifter working
+while you are operating the loader arm.
+
 `F22HS_REVERSE` exists because FS22 removes the vanilla `CHANGE_DRIVING_DIRECTION`
 binding from wheel devices on load; the mod registers its own action instead.
 

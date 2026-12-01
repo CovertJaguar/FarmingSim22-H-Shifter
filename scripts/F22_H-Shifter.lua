@@ -179,7 +179,13 @@ local originalOnRegisterActionEvents = Motorized.onRegisterActionEvents
 function Motorized:onRegisterActionEvents(isActiveForInput, isActiveForInputIgnoreSelection)
     originalOnRegisterActionEvents(self, isActiveForInput, isActiveForInputIgnoreSelection)
 
-    if self.isClient and isActiveForInputIgnoreSelection then
+    -- While a front loader (or another selectable object) is selected, the tractor
+    -- is still the controlled vehicle even though it is no longer "active for
+    -- input ignoring selection". Register the gates anyway so shifting keeps
+    -- working in that mode.
+    local isControlledVehicle = g_currentMission ~= nil and g_currentMission.controlledVehicle == self
+
+    if self.isClient and (isActiveForInputIgnoreSelection or isControlledVehicle) then
         local spec = self.spec_motorized
 
         -- A vehicle left parked in reverse keeps that direction in memory. When the
