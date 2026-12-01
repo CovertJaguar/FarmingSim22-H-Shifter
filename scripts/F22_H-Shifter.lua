@@ -32,6 +32,13 @@ local function forceForward(motor)
         if motor.forwardGears ~= nil then
             motor.currentGears = motor.forwardGears
         end
+        if motor.gearGroups ~= nil and motor.activeGearGroupIndex ~= nil then
+            local group = motor.gearGroups[motor.activeGearGroupIndex]
+            if group ~= nil and group.ratio ~= nil and group.ratio < 0 and motor.defaultGearGroup ~= nil then
+                motor.activeGearGroupIndex = motor.defaultGearGroup
+                pcall(SpecializationUtil.raiseEvent, motor.vehicle, "onGearGroupChanged", motor.activeGearGroupIndex, 0)
+            end
+        end
         pcall(SpecializationUtil.raiseEvent, motor.vehicle, "onGearDirectionChanged", motor.currentDirection)
     end
 end
@@ -157,6 +164,20 @@ function Motorized:onRegisterActionEvents(isActiveForInput, isActiveForInputIgno
 
     if self.isClient and isActiveForInputIgnoreSelection then
         local spec = self.spec_motorized
+
+        -- A vehicle left parked in reverse keeps that direction in memory. When the
+        -- player takes control again the R gate would toggle forward, making reverse
+        -- appear to need a forward gear first. Start a stopped vehicle in forward.
+        if self.isServer and spec ~= nil and spec.motor ~= nil then
+            local motor = spec.motor
+            if motor.currentDirection ~= nil and motor.currentDirection < 0
+                and (motor.gear == nil or motor.gear == 0)
+                and (motor.targetGear == nil or motor.targetGear == 0)
+                and self:getLastSpeed() < 1.0 then
+                forceForward(motor)
+            end
+        end
+
         if spec ~= nil and spec.actionEvents ~= nil then
             local _, reverseId = self:addActionEvent(spec.actionEvents, InputAction.F22HS_REVERSE, self,
                 F22_HShifter.actionEventReverse, true, true, false, true, nil)

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="63">
     <author>CovertJaguar</author>
-    <version>1.0.6.0</version>
+    <version>1.0.6.1</version>
     <title>
         <en>F22 H-Shifter</en>
     </title>
@@ -17,6 +17,10 @@ forcing forward.
 
 The R gate toggles direction: press from forward/neutral to go reverse, press
 again to return forward. Releasing any gate puts the gearbox in neutral.
+
+A stopped vehicle always starts in forward when you take control of it, even if
+it was parked in reverse. Without that, the R gate's first press would toggle
+the wrong way and reverse would seem to need a forward gear first.
 ]]></en>
     </description>
     <multiplayer supported="false"/>

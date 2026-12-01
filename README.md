@@ -59,6 +59,10 @@ reverse; pressed again while reversing it returns to forward. Releasing it puts 
 in neutral. The second press is the way out of a reverse range, because in reverse the gear
 gates select reverse gears instead of returning forward.
 
+When you take control of a **stopped** vehicle it is reset to forward if it was left parked
+in reverse. Otherwise the R gate's first press would toggle forward, and reverse would seem
+to require selecting a forward gear first.
+
 `F22HS_REVERSE` exists because FS22 removes the vanilla `CHANGE_DRIVING_DIRECTION`
 binding from wheel devices on load; the mod registers its own action instead.
 
