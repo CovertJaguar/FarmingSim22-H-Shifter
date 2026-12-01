@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="63">
     <author>CovertJaguar</author>
-    <version>1.0.5.0</version>
+    <version>1.0.6.0</version>
     <title>
         <en>F22 H-Shifter</en>
     </title>
@@ -9,12 +9,14 @@
         <en><![CDATA[
 H-pattern shifter support.
 
-When a forward gear is selected while the gearbox is in reverse, the driving
-direction is set to forward before the gear is engaged. Without this, engaging
-a forward gate in reverse selects reverse gear N and the direction change is
-ignored, so 1st gear appears to go backwards.
+Forward gates engage the driving direction forward, so 1st does not become
+reverse gear 1 after backing up. Reverse ranges are supported: when the gearbox
+is in reverse (backward gears, or a negative "R" gear group such as the
+Valmet 880-980), gates 1-7 select gears inside that reverse range instead of
+forcing forward.
 
-Bind the R gate to the vanilla "Change driving direction" action.
+The R gate toggles direction: press from forward/neutral to go reverse, press
+again to return forward. Releasing any gate puts the gearbox in neutral.
 ]]></en>
     </description>
     <multiplayer supported="false"/>

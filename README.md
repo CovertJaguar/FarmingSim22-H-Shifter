@@ -2,7 +2,8 @@
 
 A small Farming Simulator 22 script mod for H-pattern shifters (Thrustmaster TH8A/TH8S,
 Logitech, etc.). It fixes the case where engaging a **forward gear while the gearbox is in
-reverse** selects *reverse* gear N, leaving the vehicle driving backwards.
+reverse** selects *reverse* gear N, leaving the vehicle driving backwards, and it supports
+gearboxes whose reverse is a **gear range** rather than a single reverse gear.
 
 ## What it does
 
@@ -10,9 +11,14 @@ FS22 applies `SHIFT_GEAR_SELECT_n` to the gear table of the **current direction*
 vehicle is in reverse, selecting "1st" picks reverse gear 1, and a direction change sent by
 the same button arrives too late (or is rejected while the gear is changing).
 
-The mod hooks `VehicleMotor.selectGear` and, before any forward gear is engaged, sets the
-driving direction forward. Only manual gear selection goes through that function, so the
-automatic gearbox and courseplay-style AI shifting are unaffected.
+The mod hooks `VehicleMotor.selectGear` and, before a forward gear is engaged from neutral
+or forward, sets the driving direction forward. Only manual gear selection goes through that
+function, so the automatic gearbox and courseplay-style AI shifting are unaffected.
+
+When the transmission is in a **reverse range** — `backwardGears`, or a gear group with a
+negative ratio (the "R" group on tractors like the Valmet 880-980) — the hook is skipped and
+the gates select gears 1–7 *inside that range*. Forcing forward there rejects the selection
+and drops the box to neutral, which is why reverse ranges did not work before.
 
 If a vehicle refuses the direction change because the gearbox is busy, the mod falls back to
 setting the direction and gear table directly.
@@ -48,11 +54,13 @@ this mod parks their driving direction at `0` on release. Pressing a forward gat
 re-engages direction `1` before doing anything else — without that step the vehicle would
 stay at direction `0` and no gear press could move it.
 
-Releasing the R gate does the same through this mod (press = reverse, release = neutral).
+The R gate **toggles direction**: pressed while going forward (or from neutral) it selects
+reverse; pressed again while reversing it returns to forward. Releasing it puts the gearbox
+in neutral. The second press is the way out of a reverse range, because in reverse the gear
+gates select reverse gears instead of returning forward.
 
 `F22HS_REVERSE` exists because FS22 removes the vanilla `CHANGE_DRIVING_DIRECTION`
-binding from wheel devices on load; the mod registers its own action instead and calls
-`changeDirection(-1)` when it is pressed.
+binding from wheel devices on load; the mod registers its own action instead.
 
 ## Notes
 

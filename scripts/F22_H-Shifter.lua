@@ -39,11 +39,29 @@ end
 local originalSelectGear = VehicleMotor.selectGear
 
 function VehicleMotor:selectGear(gearIndex, activation)
-    if activation and gearIndex ~= nil and gearIndex > 0 then
+    if activation and gearIndex ~= nil and gearIndex > 0 and not F22_HShifter.skipForceForward then
         forceForward(self)
     end
 
     return originalSelectGear(self, gearIndex, activation)
+end
+
+-- True when the transmission is currently in a reverse range: either the
+-- direction is reverse (backwardGears) or the active gear group has a negative
+-- ratio (reverse group, e.g. Valmet 880-980 "R" range).
+local function isReverse(motor)
+    if motor.currentDirection ~= nil and motor.currentDirection < 0 then
+        return true
+    end
+
+    if motor.gearGroups ~= nil and motor.activeGearGroupIndex ~= nil then
+        local group = motor.gearGroups[motor.activeGearGroupIndex]
+        if group ~= nil and group.ratio ~= nil and group.ratio < 0 then
+            return true
+        end
+    end
+
+    return false
 end
 
 -- Reverse action: FS22 keeps dropping CHANGE_DRIVING_DIRECTION from wheel
@@ -56,7 +74,13 @@ function F22_HShifter.actionEventReverse(vehicle, actionName, inputValue, callba
     end
 
     if inputValue > 0 then
-        spec.motor:changeDirection(-1)
+        -- Toggle: from reverse the R gate returns to forward. Without this there is
+        -- no way out of a reverse range once the H gates select reverse gears.
+        if spec.motor.currentDirection ~= nil and spec.motor.currentDirection < 0 then
+            spec.motor:changeDirection(1)
+        else
+            spec.motor:changeDirection(-1)
+        end
     else
         if spec.motor.forwardGears == nil and spec.motor.backwardGears == nil then
             spec.motor.currentDirection = 0
@@ -87,12 +111,26 @@ function F22_HShifter.actionEventGear(vehicle, actionName, inputValue, callbackS
     local motor = spec.motor
 
     if inputValue > 0 then
-        print(string.format("F22 H-Shifter: gear %s pressed, dir=%s gears=%s gear=%s target=%s", tostring(callbackState), tostring(motor.currentDirection), tostring(motor.currentGears ~= nil), tostring(motor.gear), tostring(motor.targetGear)))
-        forceForward(motor)
-        if motor.currentGears ~= nil then
-            motor:selectGear(callbackState, true)
+        print(string.format("F22 H-Shifter: gear %s pressed, dir=%s group=%s gears=%s gear=%s target=%s", tostring(callbackState), tostring(motor.currentDirection), tostring(motor.activeGearGroupIndex), tostring(motor.currentGears ~= nil), tostring(motor.gear), tostring(motor.targetGear)))
+
+        local gearless = motor.forwardGears == nil and motor.backwardGears == nil
+        local reverse = not gearless and isReverse(motor)
+
+        -- In a reverse range (backwardGears or a negative gear group) the gates
+        -- select gears 1..7 inside that range; forcing forward would reject them
+        -- and drop the transmission to neutral.
+        if not reverse then
+            forceForward(motor)
         end
-        print(string.format("F22 H-Shifter: gear %s press done, dir=%s gear=%s target=%s", tostring(callbackState), tostring(motor.currentDirection), tostring(motor.gear), tostring(motor.targetGear)))
+
+        if motor.currentGears ~= nil then
+            if reverse then
+                F22_HShifter.skipForceForward = true
+            end
+            motor:selectGear(callbackState, true)
+            F22_HShifter.skipForceForward = false
+        end
+        print(string.format("F22 H-Shifter: gear %s press done, dir=%s group=%s gear=%s target=%s", tostring(callbackState), tostring(motor.currentDirection), tostring(motor.activeGearGroupIndex), tostring(motor.gear), tostring(motor.targetGear)))
     else
         if motor.forwardGears == nil and motor.backwardGears == nil then
             -- gearless (hydrostat/CVT) machine: neutral is direction 0
