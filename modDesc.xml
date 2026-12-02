@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="63">
     <author>CovertJaguar</author>
-    <version>1.0.6.6</version>
+    <version>1.0.6.7</version>
     <title>
         <en>F22 H-Shifter</en>
     </title>
@@ -25,9 +25,9 @@ The gearboxes are handled according to their type:
 Releasing a gear gate puts the gearbox in neutral. A reversed range keeps the
 vehicle neutral until a gear gate is moved into.
 
-A stopped vehicle always starts in forward when you take control of it, even if
-it was parked in reverse. Without that, the R gate's first press would toggle
-the wrong way and reverse would seem to need a forward gear first.
+Nothing is engaged when you enter a vehicle or switch to another tool/implement:
+gears only change when a shifter gate is pressed. A vehicle parked in reverse
+keeps that state; on a gearbox, pressing R then re-engages its reverse gear.
 
 Held gates are tracked: a release only selects neutral when no gear gate is
 still held, so a quick 1->2 shift is not cancelled when the old gate's release

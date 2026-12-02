@@ -113,17 +113,29 @@ function F22_HShifter.actionEventReverse(vehicle, actionName, inputValue, callba
     end
 
     if inputValue > 0 then
-        if hasReverseGear(spec.motor) then
-            -- Gearbox: R is the reverse gear, never a way back to forward.
-            -- Selecting a forward gear is done with a gear gate.
-            if spec.motor.currentDirection == nil or spec.motor.currentDirection >= 0 then
-                spec.motor:changeDirection(-1)
+        local motor = spec.motor
+        if hasReverseGear(motor) then
+            -- Dedicated reverse gear (with or without ranges): R is the reverse
+            -- gear, never a way back to forward. A forward gear gate returns.
+            if motor.currentDirection == nil or motor.currentDirection >= 0 then
+                motor:changeDirection(-1)
+            elseif motor.gear == nil or motor.gear == 0 then
+                -- Already pointing backwards but in neutral (parked in reverse,
+                -- or the gate was released): re-apply the direction change so the
+                -- reverse gear is engaged again.
+                motor:changeDirection(-1, true)
             end
-        elseif spec.motor.currentDirection ~= nil and spec.motor.currentDirection < 0 then
-            -- CVT or reverse range: R toggles back to forward/drive.
-            spec.motor:changeDirection(1)
-        else
-            spec.motor:changeDirection(-1)
+        elseif not isGearless(motor) then
+            -- Ranges (or a gearbox where the direction only flips the ratios):
+            -- R toggles in and out of the reverse state.
+            if motor.currentDirection ~= nil and motor.currentDirection < 0 then
+                motor:changeDirection(1)
+            else
+                motor:changeDirection(-1)
+            end
+        elseif motor.currentDirection == nil or motor.currentDirection >= 0 then
+            -- CVT: R always means reverse.
+            motor:changeDirection(-1)
         end
     else
         local gearsStillHeld = spec.motor.F22ActiveGears ~= nil and next(spec.motor.F22ActiveGears) ~= nil
@@ -232,18 +244,10 @@ function Motorized:onRegisterActionEvents(isActiveForInput, isActiveForInputIgno
     if self.isClient and isActiveForInputIgnoreSelection and isDrivenByPlayer(self) then
         local spec = self.spec_motorized
 
-        -- A vehicle left parked in reverse keeps that direction in memory. When the
-        -- player takes control again the R gate would toggle forward, making reverse
-        -- appear to need a forward gear first. Start a stopped vehicle in forward.
-        if self.isServer and spec ~= nil and spec.motor ~= nil then
-            local motor = spec.motor
-            if motor.currentDirection ~= nil and motor.currentDirection < 0
-                and (motor.gear == nil or motor.gear == 0)
-                and (motor.targetGear == nil or motor.targetGear == 0)
-                and self:getLastSpeed() < 1.0 then
-                forceForward(motor)
-            end
-        end
+        -- Nothing is engaged here on purpose. Taking control of a vehicle or
+        -- switching to another tool re-registers the actions and used to reset a
+        -- vehicle parked in reverse to forward, which also selected a forward
+        -- gear. Gears must only change when the shifter itself is pressed.
 
         if spec ~= nil and spec.actionEvents ~= nil then
             local _, reverseId = self:addActionEvent(spec.actionEvents, InputAction.F22HS_REVERSE, self,

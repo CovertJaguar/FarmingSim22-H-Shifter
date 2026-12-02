@@ -67,8 +67,9 @@ forwards again — R is never a "back to forward" button there. A tractor with r
 separate reverse gear works the same way; only a genuine reverse *range* (Valmet 880-980
 "R") needs R pressed again to leave it.
 
-When you take control of a **stopped** vehicle it is reset to forward if it was left parked
-in reverse, so the first R press always means reverse.
+Nothing is engaged when you enter a vehicle or switch to another tool/implement — gears only
+change when a shifter gate is pressed. A vehicle parked in reverse keeps that state; on a
+gearbox, pressing R re-engages the reverse gear instead.
 
 Gates still held are tracked. A release only selects neutral when **no** gear gate is held,
 so a quick 1→2 shift is not cancelled when the outgoing gate's release arrives after the
