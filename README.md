@@ -71,9 +71,9 @@ press re-engages it.
 
 ## Install
 
-Copy the `F22_HShifter` folder into your FS22 `mods` directory, or zip it, then enable it in
-the savegame's mod list. The folder name can't contain a hyphen, so it differs from the
-display name.
+Download `F22_HShifter_<version>.zip`, drop it into your FS22 `mods` folder and enable it in
+the savegame's mod list. Keep it zipped: an unpacked copy next to the zip makes FS22 list the
+mod twice.
 
 ## Binding
 
@@ -89,6 +89,30 @@ Those don't exist on every vehicle and get dropped for wheel devices.
 
 - The mod only touches gear selection and direction. Engine, clutch and physics are unchanged.
 - Sequential shifters (`SHIFT_GEAR_UP` / `SHIFT_GEAR_DOWN`) work in FS22 without this mod.
+
+## Building
+
+The repository root is the mod: `modDesc.xml`, `icon.dds` and `scripts/` are what the game
+loads, so the working copy can be dropped into `mods` unpacked during development.
+
+```
+powershell -ExecutionPolicy Bypass -File .\tests\run-tests.ps1
+powershell -ExecutionPolicy Bypass -File .\build\package.ps1
+```
+
+`package.ps1` reads the version from `modDesc.xml`, runs the tests, and writes
+`dist\F22_HShifter_<version>.zip` containing only `modDesc.xml`, `icon.dds` and `scripts/`.
+It verifies the archive before finishing and prints the SHA-256. `-SkipTests` skips the test
+run, `-OutputDir` writes the zip elsewhere.
+
+The icon is generated from `build\icon-source.jpg`:
+
+```
+magick build\icon-source.jpg -resize 256x256 -background "#4b4b4b" -gravity center ^
+  -extent 256x256 -define dds:compression=dxt5 -define dds:mipmaps=0 icon.dds
+```
+
+Tests need Node.js; the first run installs `fengari` into `tests\node_modules`.
 
 ## License
 

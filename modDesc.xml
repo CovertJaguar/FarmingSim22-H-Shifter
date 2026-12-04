@@ -5,6 +5,7 @@
     <title>
         <en>F22 H-Shifter</en>
     </title>
+    <iconFilename>icon.dds</iconFilename>
     <description>
         <en><![CDATA[
 H-pattern shifter support.
