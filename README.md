@@ -1,102 +1,101 @@
 # F22 H-Shifter
 
-Make a real H-pattern shifter work in Farming Simulator 22.
+H-pattern shifter support for Farming Simulator 22.
 
-FS22 was built around gears you *tap*: gear up, gear down, or a number key held for a
-moment. A proper H-pattern shifter does not work that way. Its lever clicks into a gate and
-stays there, so the "gear 1" button is held down for as long as you are in first. The game
-has no idea what a lever that sits *in* a gear means, and that is where the trouble starts:
-you back out of a shed, push the lever into first, and the tractor keeps reversing, because
-FS22 selected "reverse gear 1". On machines whose reverse is a range rather than a gear, the
-reverse range does not work at all.
+FS22 has no reverse gear to put a lever into. It has a reverse *button*: an action that
+flips the transmission between forward and reverse every time it fires, after which the game
+engages whichever reverse gear the vehicle defines. Gear selection is a separate set of
+actions, and a gear button means "the nth gear of the table the box is currently using" —
+press it while the box is in reverse and you get reverse gear n.
 
-This mod teaches the game about a lever that locks into a gate. Lever in a gate = that gear,
-lever out = neutral, and the lever position is what drives the vehicle — the way it works on
-a real tractor.
+That model works for keys and sequential shifters, where every gear and every direction is a
+discrete press. It does not survive a shifter whose lever locks into a gate, because a locked
+lever can only express a steady position:
+
+- The reverse button is edge-triggered, so a lever resting in R fires it once. Producing a
+  second toggle — the one that puts the box back into forward — requires the lever to leave
+  R and enter it again. That is the "R, neutral, R" cycle a locked shifter has to perform
+  before it will drive forwards again.
+- A gear gate pressed while the box is in reverse selects from the reverse gear table, so
+  "1st" becomes reverse gear 1 and no direction change follows, because no new press was
+  generated.
+- FS22 only registers gear-select actions on vehicles that have a manual gearbox, so on a
+  CVT or hydrostat the gates do nothing at all.
+- FS22 strips the direction-change binding from wheel devices when it rewrites the bindings,
+  so the shifter does not even get a reverse button.
+- With an implement selected, the game hands the selected object's actions priority over the
+  tractor, and the tractor's gear inputs stop firing.
+
+This mod replaces the edge-triggered toggle with position-based selection: each gate selects
+what it says, each release returns the box to neutral, and the lever's position — not the
+number of times it has been pressed — is what decides forward, reverse and gear. It covers
+every gearbox in the base game, including tractors whose reverse is a range instead of a
+gear, and keeps working while a loader or tool is the selected object.
 
 ## What it does
 
-**The lever position is the gear.** Move the lever into a gate and that gear engages; move
-it to neutral and the gearbox is in neutral. No tapping, no gear-up/gear-down buttons, no
-"why did it pick that gear" surprises.
+**A gate press is an explicit selection.** Pressing a forward gate sets the direction forward
+and then selects that gear, so 1st is always 1st. Pressing R selects reverse directly rather
+than toggling, and on a gearbox with a dedicated reverse gear it re-engages that gear if the
+vehicle was left pointing backwards in neutral.
 
-**Shifts never come out backwards.** Going from reverse straight into first gives you first.
-Without the mod the game applies the gear number to the reverse gear table, so "1st" becomes
-reverse gear 1 and the machine keeps going the wrong way. The mod sets the driving direction
-before the gear is applied.
+**A gate release returns to neutral.** The lever's middle position is neutral, the same as
+the real thing. Nothing has to be pressed twice to undo a previous state.
 
-**Reverse is handled per vehicle.** R works the way the machine does:
+**Reverse ranges are respected.** On a tractor whose reverse is a negative gear range (the
+"R" group on a Valmet 880-980) the gates select gears 1–7 inside that range instead of
+forcing the tractor forward, which is what the base game does and why reverse ranges used to
+be unusable.
 
-| vehicle | R gate | gear gates |
+**Every gearbox family is handled**, each the way the real machine works:
+
+| gearbox | R gate | gear gates |
 | --- | --- | --- |
 | CVT / hydrostat | reverse | forward drive |
-| car, truck or tractor with a separate reverse gear | engages reverse | always forward gears, also while reversing |
-| tractor with ranges (e.g. Valmet 880-980) | enters the reverse range | select a gear inside the current range |
+| forward gears + separate reverse gear (`directionChange useGear`) | engages the reverse gear | always forward gears, also while reversing |
+| ranges, with a reverse range (negative group ratio) | enters the reverse range | select a gear inside the active range |
 
-So on a pickup, R reverses and moving the lever into 1st drives you forwards. On a range
-tractor, R is the reverse range and the gates pick reverse gear 1–4 inside it.
+**It keeps working with a tool selected.** The gates are registered on the vehicle you are
+sitting in, so selecting a front loader or a chipper no longer disables them, and an
+implement with its own engine cannot take the gate buttons over.
 
-**Works with loaders and implements selected.** Gears keep working while you have a front
-loader or another attached tool selected. An implement with its own engine (a self-powered
-chipper, for example) can no longer steal the gear buttons, which is what used to make the
-shifter go dead as soon as you switched to a tool.
-
-**Nothing shifts by itself.** Entering a vehicle or switching tools never selects a gear,
-changes direction or changes range. The transmission only moves when you move the lever.
-
-**Covers the gearboxes FS22 actually has.** CVTs with drive/neutral/reverse, ordinary
-gearboxes with forward gears plus a reverse gear, range tractors, and tractors whose reverse
-is a range. See [Which vehicles](#which-vehicles) for the details.
-
-## Which vehicles
-
-FS22 has three gearbox families and the mod treats each one the way the real machine works:
-
-| gearbox | example | how the mod shifts it |
-| --- | --- | --- |
-| CVT / hydrostat | most modern tractors, telehandlers | a gear gate selects forward drive, R selects reverse |
-| forward gears + reverse gear | pickups, trucks, older tractors | R engages the reverse gear, gear gates are forward gears |
-| ranges, one of which may be reverse | Valmet 880-980, older manuals | R enters the reverse range, gates select inside the active range |
-
-A tractor can also have ranges *and* a separate reverse gear; that behaves like the second
-row, because the reverse is a gear, not a range.
+**Nothing shifts by itself.** Entering a vehicle or switching tools does not select a gear,
+change direction or change range. The transmission only moves when the lever moves.
 
 ## Why the base game cannot do this
 
-FS22's manual gearbox is a set of momentary inputs: `SHIFT_GEAR_SELECT_1..8`,
-`SHIFT_GEAR_UP/DOWN`, plus a separate `CHANGE_DRIVING_DIRECTION` action. Gear selection is
-applied to the gear table of the **current direction**, and the direction change is a
-separate action that is evaluated afterwards.
+FS22 models a manual gearbox as momentary actions: `SHIFT_GEAR_SELECT_1..8` for the gates,
+`SHIFT_GEAR_UP/DOWN` for sequential shifting, `DIRECTION_CHANGE` for forward/reverse. They are
+wired to press and release edges, and `VehicleMotor:selectGear` applies the number to
+`currentGears` — the table belonging to the direction the box is in. `changeDirection()`
+without an argument inverts `currentDirection` and, on a `useGear` transmission, targets the
+configured reverse gear index.
 
-That model works for keys and sequential shifters, where pressing a gear means "shift now".
-It does not work for a locked H-gate, where the button is simply *held*:
-
-- Pressing a gear while the vehicle is in reverse selects a gear from the reverse table, so
-  "1st" becomes reverse gear 1 — and no direction change follows, because nothing was
-  released or pressed again.
-- Gear actions only exist on vehicles with a manual gearbox at all, so a CVT has no usable
-  gear gates.
-- FS22 removes the vanilla direction-change binding from wheel devices when it loads, so the
-  shifter has no R at all.
-- When a selectable object (a front loader, a chipper) is selected, the game registers that
-  object's actions with priority over the tractor and the tractor's gear inputs stop firing.
+None of that describes a lever. A locked gate produces one press when it is entered and one
+release when it is left, so the reverse button can fire at most once per visit to R, gear
+buttons address the wrong table while the box is in reverse, and machines without a gear
+table never register gear actions at all. The direction-change binding is also dropped for
+wheel devices on load (`inputBinding.xml` keeps it for keyboard and gamepad; the wheel entry
+is removed on the next rewrite), so the R position has nothing bound to it in the first
+place.
 
 ## How it works
 
-The mod adds its own actions (`F22HS_GEAR_1..7`, `F22HS_REVERSE`) and binds them per vehicle,
-so they exist on every drivable machine regardless of gearbox.
+The mod defines its own actions (`F22HS_GEAR_1..7`, `F22HS_REVERSE`) and registers them per
+vehicle, so they exist on every drivable machine regardless of gearbox. `F22HS_REVERSE`
+replaces the direction button; the gear gates replace the vanilla gear selects.
 
-Gear selection hooks `VehicleMotor:selectGear` and sets the driving direction before the
-gear is applied. Only manual selection goes through that function, so the automatic gearbox
-and AI driving are untouched. If the gearbox is busy and refuses the direction change, the
-mod falls back to setting the direction and gear table directly.
+Gear selection hooks `VehicleMotor:selectGear`, sets the driving direction first, and then
+lets the original function apply the gear. Only manual selection goes through it, so the
+automatic gearbox and AI driving are untouched. If the gearbox is mid-change and refuses the
+direction change, the direction and gear table are set directly as a fallback.
 
-Any gearbox that is currently in a reverse *range* — a negative gear group, or a direction
-that only flips the gear ratios — is left alone instead: there the gates are meant to select
-gears inside that range, and forcing forward would reject them and drop the box to neutral.
+Boxes that are currently in a reverse range — a negative gear group, or a direction that only
+flips the gear ratios — are left alone, because there the gates are supposed to select inside
+that range.
 
-Releasing a gate puts the gearbox in neutral. On a CVT there is no neutral gear, so the mod
-parks the driving direction at 0 and re-engages it when a gate is pressed.
+On a CVT there is no neutral gear, so releasing a gate parks the driving direction at 0 and a
+new gate press re-engages it; on a geared vehicle the release selects neutral.
 
 ## Requirements
 
@@ -111,24 +110,20 @@ is why it differs from the display name.
 
 ## Binding
 
-The mod adds its own actions because the vanilla gear actions only exist on manual-gearbox
-vehicles:
-
 | gate | action |
 | --- | --- |
 | 1st–7th | `F22HS_GEAR_1` … `F22HS_GEAR_7` |
 | R | `F22HS_REVERSE` |
 
-`F22HS_REVERSE` also replaces the vanilla direction change, which FS22 drops from wheel
-devices on load.
+Bind these instead of `SHIFT_GEAR_SELECT_*` and `CHANGE_DRIVING_DIRECTION`; the vanilla
+actions do not exist on every vehicle and are dropped for wheel devices.
 
 ## Notes
 
 - The mod is intentionally minimal: it only touches gear selection, direction and the gear
-  gates. It does not change engine, clutch or physics behaviour.
+  gates. Engine, clutch and physics behaviour are unchanged.
 - Sequential shifters work out of the box in FS22 and do not need this mod.
-- Gates released in any order are handled: a release only selects neutral when no gear gate
-  is still held.
+- Released gates are tracked: neutral is only selected when no gear gate is still held.
 
 ## License
 
