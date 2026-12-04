@@ -93,8 +93,8 @@ Those don't exist on every vehicle and get dropped for wheel devices.
 ## Building
 
 The repository root is the mod: `modDesc.xml`, `icon.dds` and `scripts/` are exactly the
-files the game loads. The checkout lives in `workbench\F22_HShifter`; to try it in game build
-the zip and enable it from that path (the sorter manages `mods`).
+files the game loads. The checkout lives in `workbench\mods\F22_HShifter`; to try it in game
+build the zip and enable it from that path (the sorter manages `mods`).
 
 ```
 powershell -ExecutionPolicy Bypass -File .\tests\run-tests.ps1
